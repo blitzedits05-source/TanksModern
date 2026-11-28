@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag containing usa_tanks.grp"
         required: true
-        default: "tank-assets"
+        default: "Tankassets"
 
 permissions:
   contents: read
