@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TanksModern — Ангар</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1115;--panel:#151f25;--line:#304149;--accent:#b4d43b;--muted:#9aabb1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 25%,#26363a 0,#10191d 45%,#080d10 100%);color:#edf3ed;font:15px system-ui, sans-serif;min-height:100vh}
+header{padding:18px 22px;border-bottom:1px solid #ffffff20;display:flex;justify-content:space-between;align-items:center;background:#081014aa}
+.logo{font-weight:900;letter-spacing:2px}.logo span{color:var(--accent)}.status{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:22px;display:grid;grid-template-columns:1fr 290px;gap:18px}
+.stage,.panel{background:#101a1fd9;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 55px #0006}
+.stage{min-height:490px;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(#1b292b,#111b1d 65%,#26312b)}
+canvas{width:100%;height:100%;position:absolute;inset:0}.hint{position:absolute;bottom:14px;left:16px;color:#b8c5bd;font-size:12px}
+.panel{padding:18px}.panel h2{margin:0 0 16px;font-size:18px}.group{padding:13px 0;border-top:1px solid #ffffff18}.group label{display:flex;justify-content:space-between;margin-bottom:9px;color:#dce5df}.group small{color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}select,button{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#202d32;color:#f3f5ef}
+button{cursor:pointer;font-weight:700}button.primary{background:var(--accent);color:#17200b;border:0;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{background:#0b1317;padding:10px;border-radius:8px;text-align:center}.stat b{display:block;color:var(--accent);font-size:18px}.stat small{color:var(--muted)}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.stage{min-height:340px}.panel{order:2}header{padding:14px}.status{max-width:130px;text-align:right}}
+</style>
+</head>
+<body>
+<header><div class="logo">TANKS<span>MODERN</span></div><div class="status">АНГАР · ПРОТОТИП</div></header>
+<main>
+<section class="stage" aria-label="Просмотр танка"><canvas id="view"></canvas><div class="hint">Перетаскивай мышью или пальцем, чтобы вращать камеру</div></section>
+<aside class="panel">
+<h2>Осмотр техники</h2>
+<div class="group"><label for="paint">Окраска</label><select id="paint"><option value="#71805a">Оливковая</option><option value="#596b78">Стальная</option><option value="#9a865c">Песочная</option><option value="#343b3c">Графитовая</option></select></div>
+<div class="group"><label for="turret">Поворот башни <output id="tv">0°</output></label><input id="turret" type="range" min="-180" max="180" value="0"></div>
+<div class="group"><label for="gun">Наклон орудия <output id="gv">0°</output></label><input id="gun" type="range" min="-8" max="18" value="0"></div>
+<button id="reset">Сбросить положение</button>
+<button class="primary" id="spin">Автообзор: выкл.</button>
+<div class="stats"><div class="stat"><b>120</b><small>броня</small></div><div class="stat"><b>85</b><small>мобильность</small></div><div class="stat"><b>100</b><small>прочность</small></div></div>
+<p style="color:var(--muted);font-size:12px;line-height:1.5">Демонстрационная модель из геометрических элементов. Реальные 3D-модели, модули и повреждения будут добавлены позже.</p>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#172326');
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(7,5,8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+scene.add(new THREE.HemisphereLight(0xdce9e4,0x293329,2));const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(5,9,6);sun.castShadow=true;scene.add(sun);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=4;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.48;
+const floor=new THREE.Mesh(new THREE.CircleGeometry(12,64),new THREE.MeshStandardMaterial({color:'#3c493d',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(20,30,'#65705a','#39453b');grid.position.y=-.035;scene.add(grid);
+const tank=new THREE.Group();scene.add(tank);const mat=new THREE.MeshStandardMaterial({color:'#71805a',roughness:.8,metalness:.18}),dark=new THREE.MeshStandardMaterial({color:'#202a2b',roughness:.95}),metal=new THREE.MeshStandardMaterial({color:'#566166',metalness:.7,roughness:.4});
+function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+box(tank,0,.8,0,3.3,.65,1.8,mat);
+for(const z of [-1,1]){box(tank,0,.38,z*1.02,3.5,.65,.32,dark);for(let i=0;i<7;i++){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.13,20),metal);w.rotation.z=Math.PI/2;w.position.set(-1.35+i*.45,.38,z*1.22);w.castShadow=true;tank.add(w)}}
+const turret=new THREE.Group();turret.position.set(0,1.22,0);tank.add(turret);box(turret,0,.2,0,1.65,.55,1.35,mat);
+const gunPivot=new THREE.Group();gunPivot.position.set(0,.27,-.55);turret.add(gunPivot);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,2.4,16),metal);barrel.rotation.x=Math.PI/2;barrel.position.z=-1.2;barrel.castShadow=true;gunPivot.add(barrel);
+box(gunPivot,0,0,-2.35,.27,.25,.3,metal);
+const hatch= new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.12,24),dark);hatch.position.set(.35,.52,.2);turret.add(hatch);
+const paint=document.querySelector('#paint'),turretInput=document.querySelector('#turret'),gunInput=document.querySelector('#gun');
+paint.addEventListener('change',()=>mat.color.set(paint.value));turretInput.addEventListener('input',()=>{turret.rotation.y=THREE.MathUtils.degToRad(+turretInput.value);document.querySelector('#tv').value=turretInput.value+'°';document.querySelector('#tv').textContent=turretInput.value+'°'});
+gunInput.addEventListener('input',()=>{gunPivot.rotation.x=THREE.MathUtils.degToRad(+gunInput.value);document.querySelector('#gv').value=gunInput.value+'°';document.querySelector('#gv').textContent=gunInput.value+'°'});
+document.querySelector('#reset').onclick=()=>{turretInput.value=0;gunInput.value=0;turret.rotation.y=0;gunPivot.rotation.x=0;document.querySelector('#tv').textContent='0°';document.querySelector('#gv').textContent='0°'};
+let auto=false;document.querySelector('#spin').onclick=e=>{auto=!auto;e.currentTarget.textContent='Автообзор: '+(auto?'вкл.':'выкл.')};
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function animate(){requestAnimationFrame(animate);if(auto)turret.rotation.y+=.004;controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
