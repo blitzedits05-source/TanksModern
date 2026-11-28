@@ -276,36 +276,38 @@ async function loadOriginalAstc(path,colorSpace){
   return texture;
 }
 
-Promise.all([
-  new GLTFLoader().loadAsync('./T34-85_geometry.glb'),
-  loadOriginalAstc('./T-34-85.astc.pvr',THREE.SRGBColorSpace),
-  loadOriginalAstc('./T-34-85_NM.astc.pvr',THREE.NoColorSpace)
-]).then(([gltf,colorMap,normalMap])=>{
-  const astc=renderer.extensions.has('WEBGL_compressed_texture_astc');
-  if(!astc) throw new Error('Устройство не поддерживает ASTC-текстуры WebGL');
+new GLTFLoader().loadAsync('./T34-85_geometry.glb').then(gltf=>{
   originalTank.add(gltf.scene);
   originalTank.rotation.x=-Math.PI/2;
+
+  // The repository contains the geometry GLB, but not the optional ASTC maps.
+  // Apply a self-contained olive-drab material so the original model is visible.
   const tankPaint=new THREE.MeshStandardMaterial({
-    color:0xffffff,map:colorMap,normalMap:normalMap,
-    normalScale:new THREE.Vector2(0.65,0.65),
-    roughness:.88,metalness:.06,side:THREE.DoubleSide
+    color:0x66734f,
+    roughness:.86,
+    metalness:.08,
+    side:THREE.DoubleSide
   });
-  let uvMeshes=0,allMeshes=0;
+  let meshCount=0;
   originalTank.traverse(part=>{
     if(part.isMesh){
-      allMeshes++;
-      part.geometry.computeVertexNormals();
-      if(part.geometry.attributes.uv) uvMeshes++;
+      meshCount++;
+      if(part.geometry.attributes.position && !part.geometry.attributes.normal){
+        part.geometry.computeVertexNormals();
+      }
       part.material=tankPaint;
-      part.castShadow=true;part.receiveShadow=true;
+      part.castShadow=true;
+      part.receiveShadow=true;
     }
   });
-  if(!uvMeshes) throw new Error('В GLB отсутствует UV-развёртка: текстуру нельзя правильно наложить');
-  if(uvMeshes!==allMeshes) console.warn('UV есть не у всех частей модели',uvMeshes,allMeshes);
+  if(!meshCount) throw new Error('В GLB не найдены меши');
+
   originalTank.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(originalTank);
   const size=bounds.getSize(new THREE.Vector3());
-  originalTank.scale.setScalar(4.5/Math.max(size.x,size.z));
+  const largest=Math.max(size.x,size.y,size.z);
+  if(!Number.isFinite(largest) || largest<=0) throw new Error('Некорректный размер модели');
+  originalTank.scale.setScalar(4.5/largest);
   originalTank.updateMatrixWorld(true);
   bounds.setFromObject(originalTank);
   const center=bounds.getCenter(new THREE.Vector3());
@@ -313,10 +315,12 @@ Promise.all([
   originalTank.position.z-=center.z;
   originalTank.position.y+=.16-bounds.min.y;
   originalTank.updateMatrixWorld(true);
+
+  originalTank.visible=true;
   tank.visible=false;
+  console.info('Оригинальный Т-34-85 загружен:',meshCount,'частей');
 }).catch(error=>{
-  console.error('Ошибка оригинальной модели/текстур Т-34-85:',error);
-  // Keep the readable built-in tank visible if ASTC or UV support is missing.
+  console.error('Ошибка загрузки оригинальной модели Т-34-85:',error);
   originalTank.visible=false;
   tank.visible=true;
 });
