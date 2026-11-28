@@ -231,7 +231,12 @@ new GLTFLoader().load('./T34-85_geometry.glb',(gltf)=>{
   originalTank.rotation.x=-Math.PI/2;
   // The geometry export has no original ASTC materials, so apply a Soviet olive finish.
   const tankPaint=new THREE.MeshStandardMaterial({
-    color:0x59664b, roughness:.84, metalness:.16, side:THREE.DoubleSide
+    color:0x849b62,
+    emissive:0x354b24,
+    emissiveIntensity:0.72,
+    roughness:.82,
+    metalness:.08,
+    side:THREE.DoubleSide
   });
   originalTank.traverse((part)=>{
     if(part.isMesh){
