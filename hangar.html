@@ -2,64 +2,173 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111719">
 <title>TanksModern — Ангар</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1115;--panel:#151f25;--line:#304149;--accent:#b4d43b;--muted:#9aabb1}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 25%,#26363a 0,#10191d 45%,#080d10 100%);color:#edf3ed;font:15px system-ui, sans-serif;min-height:100vh}
-header{padding:18px 22px;border-bottom:1px solid #ffffff20;display:flex;justify-content:space-between;align-items:center;background:#081014aa}
-.logo{font-weight:900;letter-spacing:2px}.logo span{color:var(--accent)}.status{color:var(--muted);font-size:12px}
-main{max-width:1100px;margin:auto;padding:22px;display:grid;grid-template-columns:1fr 290px;gap:18px}
-.stage,.panel{background:#101a1fd9;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 55px #0006}
-.stage{min-height:490px;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(#1b292b,#111b1d 65%,#26312b)}
-canvas{width:100%;height:100%;position:absolute;inset:0}.hint{position:absolute;bottom:14px;left:16px;color:#b8c5bd;font-size:12px}
-.panel{padding:18px}.panel h2{margin:0 0 16px;font-size:18px}.group{padding:13px 0;border-top:1px solid #ffffff18}.group label{display:flex;justify-content:space-between;margin-bottom:9px;color:#dce5df}.group small{color:var(--muted)}
-input[type=range]{width:100%;accent-color:var(--accent)}select,button{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#202d32;color:#f3f5ef}
-button{cursor:pointer;font-weight:700}button.primary{background:var(--accent);color:#17200b;border:0;margin-top:12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{background:#0b1317;padding:10px;border-radius:8px;text-align:center}.stat b{display:block;color:var(--accent);font-size:18px}.stat small{color:var(--muted)}
-@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.stage{min-height:340px}.panel{order:2}header{padding:14px}.status{max-width:130px;text-align:right}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101719;color:#e9ece8;font-family:Arial,Helvetica,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,9,10,.62),transparent 25%,transparent 75%,rgba(5,9,10,.45)),linear-gradient(0deg,rgba(5,9,10,.62),transparent 28%,rgba(5,9,10,.18))}
+.top{position:fixed;top:0;left:0;right:0;height:76px;padding:18px 34px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#080d0edb,transparent);pointer-events:none}
+.brand{font-size:19px;font-weight:900;letter-spacing:3px;text-shadow:0 2px 8px #000}.brand span{color:#b6d84a}.section{font-size:12px;letter-spacing:4px;color:#c5c9c1;text-transform:uppercase}
+.vehicle{position:fixed;left:36px;bottom:34px;text-shadow:0 2px 10px #000;pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:4px;color:#b6d84a;font-weight:bold;margin-bottom:8px}
+.name{font-size:clamp(28px,5vw,54px);font-weight:900;letter-spacing:1px;line-height:1}
+.subtitle{margin-top:9px;color:#c0c6c1;font-size:13px;letter-spacing:2px}
+.hint{position:fixed;right:30px;bottom:38px;color:#d0d5cfaa;font-size:11px;letter-spacing:1.5px;text-align:right;pointer-events:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:#101719;color:#c6d0c9;letter-spacing:3px;font-size:12px;z-index:5;transition:opacity .5s}
+.loading.hide{opacity:0;pointer-events:none}
+@media(max-width:600px){.top{height:60px;padding:15px 18px}.brand{font-size:15px}.section{font-size:9px;letter-spacing:2px}.vehicle{left:20px;bottom:24px}.hint{right:18px;bottom:28px;font-size:9px;max-width:125px}.vignette{background:linear-gradient(0deg,rgba(5,9,10,.72),transparent 42%,rgba(5,9,10,.25))}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<header><div class="logo">TANKS<span>MODERN</span></div><div class="status">АНГАР · ПРОТОТИП</div></header>
-<main>
-<section class="stage" aria-label="Просмотр танка"><canvas id="view"></canvas><div class="hint">Перетаскивай мышью или пальцем, чтобы вращать камеру</div></section>
-<aside class="panel">
-<h2>Осмотр техники</h2>
-<div class="group"><label for="paint">Окраска</label><select id="paint"><option value="#71805a">Оливковая</option><option value="#596b78">Стальная</option><option value="#9a865c">Песочная</option><option value="#343b3c">Графитовая</option></select></div>
-<div class="group"><label for="turret">Поворот башни <output id="tv">0°</output></label><input id="turret" type="range" min="-180" max="180" value="0"></div>
-<div class="group"><label for="gun">Наклон орудия <output id="gv">0°</output></label><input id="gun" type="range" min="-8" max="18" value="0"></div>
-<button id="reset">Сбросить положение</button>
-<button class="primary" id="spin">Автообзор: выкл.</button>
-<div class="stats"><div class="stat"><b>120</b><small>броня</small></div><div class="stat"><b>85</b><small>мобильность</small></div><div class="stat"><b>100</b><small>прочность</small></div></div>
-<p style="color:var(--muted);font-size:12px;line-height:1.5">Демонстрационная модель из геометрических элементов. Реальные 3D-модели, модули и повреждения будут добавлены позже.</p>
-</aside>
-</main>
+<canvas id="scene"></canvas>
+<div class="loading" id="loading">ЗАГРУЗКА АНГАРА</div>
+<div class="vignette"></div>
+<header class="top"><div class="brand">TANKS<span>MODERN</span></div><div class="section">ГАРАЖ · ОСМОТР ТЕХНИКИ</div></header>
+<div class="vehicle"><div class="eyebrow">СРЕДНИЙ ТАНК · СССР</div><div class="name">Т-34</div><div class="subtitle">БОЕВАЯ МАШИНА · АНГАР</div></div>
+<div class="hint">ПЕРЕТАСКИВАЙТЕ, ЧТОБЫ ОСМОТРЕТЬ ТАНК</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#172326');
-const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(7,5,8);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
-scene.add(new THREE.HemisphereLight(0xdce9e4,0x293329,2));const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(5,9,6);sun.castShadow=true;scene.add(sun);
-const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=4;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.48;
-const floor=new THREE.Mesh(new THREE.CircleGeometry(12,64),new THREE.MeshStandardMaterial({color:'#3c493d',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(20,30,'#65705a','#39453b');grid.position.y=-.035;scene.add(grid);
-const tank=new THREE.Group();scene.add(tank);const mat=new THREE.MeshStandardMaterial({color:'#71805a',roughness:.8,metalness:.18}),dark=new THREE.MeshStandardMaterial({color:'#202a2b',roughness:.95}),metal=new THREE.MeshStandardMaterial({color:'#566166',metalness:.7,roughness:.4});
-function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-box(tank,0,.8,0,3.3,.65,1.8,mat);
-for(const z of [-1,1]){box(tank,0,.38,z*1.02,3.5,.65,.32,dark);for(let i=0;i<7;i++){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.13,20),metal);w.rotation.z=Math.PI/2;w.position.set(-1.35+i*.45,.38,z*1.22);w.castShadow=true;tank.add(w)}}
-const turret=new THREE.Group();turret.position.set(0,1.22,0);tank.add(turret);box(turret,0,.2,0,1.65,.55,1.35,mat);
-const gunPivot=new THREE.Group();gunPivot.position.set(0,.27,-.55);turret.add(gunPivot);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,2.4,16),metal);barrel.rotation.x=Math.PI/2;barrel.position.z=-1.2;barrel.castShadow=true;gunPivot.add(barrel);
-box(gunPivot,0,0,-2.35,.27,.25,.3,metal);
-const hatch= new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.12,24),dark);hatch.position.set(.35,.52,.2);turret.add(hatch);
-const paint=document.querySelector('#paint'),turretInput=document.querySelector('#turret'),gunInput=document.querySelector('#gun');
-paint.addEventListener('change',()=>mat.color.set(paint.value));turretInput.addEventListener('input',()=>{turret.rotation.y=THREE.MathUtils.degToRad(+turretInput.value);document.querySelector('#tv').value=turretInput.value+'°';document.querySelector('#tv').textContent=turretInput.value+'°'});
-gunInput.addEventListener('input',()=>{gunPivot.rotation.x=THREE.MathUtils.degToRad(+gunInput.value);document.querySelector('#gv').value=gunInput.value+'°';document.querySelector('#gv').textContent=gunInput.value+'°'});
-document.querySelector('#reset').onclick=()=>{turretInput.value=0;gunInput.value=0;turret.rotation.y=0;gunPivot.rotation.x=0;document.querySelector('#tv').textContent='0°';document.querySelector('#gv').textContent='0°'};
-let auto=false;document.querySelector('#spin').onclick=e=>{auto=!auto;e.currentTarget.textContent='Автообзор: '+(auto?'вкл.':'выкл.')};
-function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
-function animate(){requestAnimationFrame(animate);if(auto)turret.rotation.y+=.004;controls.update();renderer.render(scene,camera)}animate();
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#scene');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x151d1e);
+scene.fog=new THREE.Fog(0x151d1e,19,48);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+camera.position.set(7.7,4.6,9.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+
+const controls=new OrbitControls(camera,canvas);
+controls.target.set(0,1.1,0);controls.enableDamping=true;controls.dampingFactor=.055;
+controls.minDistance=6;controls.maxDistance=16;controls.maxPolarAngle=Math.PI*.47;
+controls.minPolarAngle=.22;controls.autoRotate=true;controls.autoRotateSpeed=.55;
+
+scene.add(new THREE.HemisphereLight(0xc9d9dc,0x29302a,1.45));
+const ambient=new THREE.AmbientLight(0xffffff,.25);scene.add(ambient);
+function areaLight(color,intensity,pos,target){const l=new THREE.SpotLight(color,intensity,35,Math.PI/5,.55,1.2);l.position.set(...pos);l.target.position.set(...target);l.castShadow=true;l.shadow.mapSize.set(1024,1024);scene.add(l,l.target);return l}
+areaLight(0xffdfaa,170,[1,10,5],[0,0,0]);
+areaLight(0xd5e8ff,125,[-7,8,-2],[0,0,0]);
+areaLight(0xffc77d,95,[7,6,-8],[0,1,0]);
+
+const concrete=new THREE.MeshStandardMaterial({color:0x505653,roughness:.88});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),concrete);floor.rotation.x=-Math.PI/2;floor.position.y=-.09;floor.receiveShadow=true;scene.add(floor);
+const floorGrid=new THREE.GridHelper(80,80,0x56605b,0x3c4542);floorGrid.position.y=-.075;floorGrid.material.transparent=true;floorGrid.material.opacity=.13;scene.add(floorGrid);
+
+const hangar=new THREE.Group();scene.add(hangar);
+const wallMat=new THREE.MeshStandardMaterial({color:0x303a3a,roughness:.92});
+const darkMat=new THREE.MeshStandardMaterial({color:0x171f20,metalness:.45,roughness:.65});
+const beamMat=new THREE.MeshStandardMaterial({color:0x46504d,metalness:.55,roughness:.55});
+function box(parent,x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+// Rear wall, side walls and high industrial roof beams
+box(hangar,0,5.1,-13,30,10.2,.65,wallMat);
+box(hangar,-14.5,5,0,.65,10,27,wallMat);box(hangar,14.5,5,0,.65,10,27,wallMat);
+for(let z=-11;z<=10;z+=4){
+ const beam=box(hangar,0,9.1,z,29,.22,.28,beamMat);
+ box(hangar,-13.8,5,z,.28,10,.28,beamMat);box(hangar,13.8,5,z,.28,10,.28,beamMat);
+}
+for(let x=-10;x<=10;x+=5){
+ const windowMat=new THREE.MeshStandardMaterial({color:0x9aafaa,emissive:0x425d5c,emissiveIntensity:.75,roughness:.3});
+ const win=box(hangar,x,6.8,-12.63,3.5,2.1,.08,windowMat);
+ box(hangar,x,6.8,-12.54,.08,2.3,.12,darkMat);
+}
+for(let x=-10;x<=10;x+=5){
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,.42),new THREE.MeshBasicMaterial({color:0xffe6bd}));
+ lamp.position.set(x,8.85,-1);hangar.add(lamp);
+ const glow=new THREE.PointLight(0xffdca8,28,10,2);glow.position.set(x,8.35,-1);hangar.add(glow);
+}
+// Painted floor service markings
+const stripeMat=new THREE.MeshBasicMaterial({color:0xb4a66b});
+for(let x of [-5.8,5.8]){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.09,17),stripeMat);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,-.065,0);hangar.add(stripe)}
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(4.65,4.8,.22,80),new THREE.MeshStandardMaterial({color:0x303a38,metalness:.45,roughness:.65}));
+platform.position.y=.02;platform.receiveShadow=true;platform.castShadow=true;scene.add(platform);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(4.65,.055,10,100),new THREE.MeshStandardMaterial({color:0xb4c36c,metalness:.6,roughness:.4}));rim.rotation.x=Math.PI/2;rim.position.y=.145;scene.add(rim);
+
+// Detailed stylized T-34 tank, built from individual mechanical parts
+const tank=new THREE.Group();scene.add(tank);
+const olive=new THREE.MeshStandardMaterial({color:0x59664b,roughness:.78,metalness:.22});
+const oliveLight=new THREE.MeshStandardMaterial({color:0x707c5b,roughness:.72,metalness:.2});
+const trackMat=new THREE.MeshStandardMaterial({color:0x202728,roughness:.92,metalness:.25});
+const steel=new THREE.MeshStandardMaterial({color:0x4c5553,roughness:.55,metalness:.72});
+const rubber=new THREE.MeshStandardMaterial({color:0x171c1c,roughness:.98});
+const glass=new THREE.MeshStandardMaterial({color:0x182b2e,metalness:.45,roughness:.22});
+function cyl(parent,r1,r2,len,mat,x,y,z,rotX=0,rotY=0,rotZ=0,segments=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,segments),mat);o.position.set(x,y,z);o.rotation.set(rotX,rotY,rotZ);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,sx,sy,sz,mat){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+box(tank,0,.98,0,3.75,.72,1.9,olive);
+box(tank,0,1.42,.15,3.15,.42,1.68,oliveLight);
+box(tank,-.1,1.66,.08,2.85,.16,1.5,olive);
+for(const side of [-1,1]){
+ const z=side*1.05;
+ // track belt and road wheels on both sides
+ box(tank,0,.57,z,3.95,.78,.22,trackMat);
+ for(let i=0;i<7;i++){
+  const x=-1.52+i*.505;
+  cyl(tank,.39,.39,.16,trackMat,x,.57,side*1.19,Math.PI/2,0,0,32);
+  cyl(tank,.29,.29,.175,steel,x,.57,side*1.285,Math.PI/2,0,0,32);
+  cyl(tank,.105,.105,.19,oliveLight,x,.57,side*1.38,Math.PI/2,0,0,20);
+ }
+ cyl(tank,.38,.38,.19,steel,-1.82,.58,side*1.25,Math.PI/2,0,0,32);
+ cyl(tank,.38,.38,.19,steel,1.82,.58,side*1.25,Math.PI/2,0,0,32);
+ // individual visible track shoes around wheel line
+ for(let i=0;i<18;i++){
+  const x=-1.86+i*.218;
+  const shoe=box(tank,x,.99,side*1.205,.18,.09,.28,steel);
+  shoe.position.y=(i<2||i>15)?1.02:.98;
+ }
+ // side armor panels
+ for(let i=0;i<4;i++)box(tank,-1.25+i*.82,1.15,side*1.02,.72,.24,.08,oliveLight);
+}
+// sloped front glacis and rear deck
+const glacis=box(tank,0,1.45,1.02,3.35,.17,.72,oliveLight);glacis.rotation.x=-.28;
+box(tank,0,1.45,-.93,3.25,.18,.58,olive);
+for(let i=0;i<5;i++){const vent=box(tank,-1.05+i*.52,1.57,-.82,.07,.035,.42,darkMat);vent.rotation.x=-.12}
+// turret ring and turret body
+cyl(tank,.93,.93,.18,steel,0,1.76,-.02,0,0,0,48);
+const turret=new THREE.Group();turret.position.set(0,1.83,-.12);tank.add(turret);
+const turretBody= new THREE.Mesh(new THREE.CylinderGeometry(.91,.98,.67,8),oliveLight);turretBody.scale.set(1.25,.78,1.05);turretBody.position.y=.34;turretBody.castShadow=true;turret.add(turretBody);
+const turretTop=box(turret,0,.66,0,1.75,.18,1.35,olive);
+const mantlet=sphere(turret,0,.45,.68,.39,.32,.28,olive);
+const gunPivot=new THREE.Group();gunPivot.position.set(0,.48,.76);turret.add(gunPivot);
+const barrel=cyl(gunPivot,.105,.14,2.55,steel,0,0,1.35,Math.PI/2,0,0,24);
+barrel.rotation.x=Math.PI/2;barrel.position.set(0,0,1.35);
+const muzzle=cyl(gunPivot,.15,.15,.3,steel,0,0,2.62,Math.PI/2,0,0,24);
+const muzzleHole=cyl(gunPivot,.095,.095,.012,darkMat,0,0,2.78,Math.PI/2,0,0,24);
+box(gunPivot,0,-.015,2.05,.29,.28,.18,olive);
+for(const x of [-.52,.52]){const hatch=cyl(turret,.23,.23,.09,steel,x,.79,-.08,0,0,0,24);cyl(turret,.19,.19,.08,oliveLight,x,.85,-.08,0,0,0,24)}
+// commander cupola, periscopes, lights, tow cables and details
+cyl(turret,.29,.32,.2,olive,.0,.82,-.38,0,0,0,24);
+for(let i=0;i<6;i++){const a=i*Math.PI/3;box(turret,Math.cos(a)*.26,.94,-.38+Math.sin(a)*.26,.1,.07,.1,darkMat)}
+for(const side of [-1,1]){
+ sphere(tank,side*1.67,1.48,1.25,.16,.13,.12,glass);
+ cyl(tank,.12,.12,.18,steel,side*1.67,1.48,1.34,Math.PI/2,0,0,16);
+ for(let i=0;i<3;i++)box(tank,side*(1.1+i*.16),1.68,.35,.08,.06,.36,steel);
+}
+// Rear exhausts and fuel drums
+for(const x of [-1.15,1.15]){
+ cyl(tank,.22,.22,.78,steel,x,1.45,-1.34,Math.PI/2,0,0,24);
+ for(let j=0;j<3;j++){const band=cyl(tank,.235,.235,.035,oliveLight,x,1.45,-1.58+j*.23,Math.PI/2,0,0,24)}
+}
+// small bolts on wheel hubs
+for(const side of [-1,1])for(let i=0;i<7;i++){const x=-1.52+i*.505;for(let j=0;j<6;j++){const a=j*Math.PI/3;const b=sphere(tank,x+Math.cos(a)*.18,.57+Math.sin(a)*.18,side*1.39,.025,.025,.025,oliveLight)}}
+
+tank.position.y=.02;
+const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(4.2,64),new THREE.MeshBasicMaterial({color:0x080c0b,transparent:true,opacity:.22}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.17;scene.add(shadowDisc);
+
+function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))}
+addEventListener('resize',resize);
+let dragging=false;canvas.addEventListener('pointerdown',()=>{dragging=true;controls.autoRotate=false});addEventListener('pointerup',()=>{dragging=false});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+animate();
+setTimeout(()=>document.querySelector('#loading').classList.add('hide'),450);
 </script>
 </body>
 </html>
