@@ -32,6 +32,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const canvas=document.querySelector('#scene');
 const scene=new THREE.Scene();
@@ -217,7 +218,34 @@ for(const x of [-1.15,1.15]){
 // small bolts on wheel hubs
 for(const side of [-1,1])for(let i=0;i<5;i++){const x=-1.28+i*.64;for(let j=0;j<8;j++){const a=j*Math.PI/4;const b=sphere(tank,x+Math.cos(a)*.18,.57+Math.sin(a)*.18,side*1.39,.025,.025,.025,oliveLight)}}
 
+
 tank.position.y=.02;
+
+// Load the extracted T-34-85 model from the repository root.
+// The hand-built tank remains as a fallback until the original model loads.
+const originalTank=new THREE.Group();
+scene.add(originalTank);
+new GLTFLoader().load('./T34-85_geometry.glb',(gltf)=>{
+  originalTank.add(gltf.scene);
+  originalTank.rotation.x=Math.PI/2;
+  originalTank.updateMatrixWorld(true);
+  let bounds=new THREE.Box3().setFromObject(originalTank);
+  const size=bounds.getSize(new THREE.Vector3());
+  const horizontalLength=Math.max(size.x,size.z);
+  const scale=4.5/horizontalLength;
+  originalTank.scale.setScalar(scale);
+  originalTank.updateMatrixWorld(true);
+  bounds.setFromObject(originalTank);
+  const center=bounds.getCenter(new THREE.Vector3());
+  originalTank.position.x-=center.x;
+  originalTank.position.z-=center.z;
+  originalTank.position.y+=.16-bounds.min.y;
+  originalTank.updateMatrixWorld(true);
+  tank.visible=false;
+},undefined,(error)=>{
+  console.error('Не удалось загрузить T34-85_geometry.glb:',error);
+});
+
 const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(4.2,64),new THREE.MeshBasicMaterial({color:0x080c0b,transparent:true,opacity:.22}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.17;scene.add(shadowDisc);
 
 function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))}
