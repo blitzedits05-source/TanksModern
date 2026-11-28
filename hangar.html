@@ -231,10 +231,12 @@ new GLTFLoader().load('./T34-85_geometry.glb',(gltf)=>{
   originalTank.rotation.x=-Math.PI/2;
   // The geometry export has no original ASTC materials, so apply a Soviet olive finish.
   const tankPaint=new THREE.MeshStandardMaterial({
-    color:0x59664b, roughness:.84, metalness:.16
+    color:0x59664b, roughness:.84, metalness:.16, side:THREE.DoubleSide
   });
   originalTank.traverse((part)=>{
     if(part.isMesh){
+      // Some exported SCG polygon groups have reversed face winding.
+      part.geometry.computeVertexNormals();
       part.material=tankPaint;
       part.castShadow=true;
       part.receiveShadow=true;
