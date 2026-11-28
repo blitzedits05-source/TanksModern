@@ -20,3 +20,7 @@ IMPORTANT: these are confirmed metadata/path names, not exported, ready-to-use m
 
 ## Import target
 Prefer .glb/.gltf for meshes and .png/.webp for textures. Keep any third-party game assets local unless you have permission to redistribute them.
+
+## Latest update
+- hangar.html now uses a generated camouflage CanvasTexture on the in-project T-34-85 model, so the hangar no longer requests missing GLB/ZIP files.
+- The supplied UnityFS bundles are unpacked, but the tank texture payloads remain in Unity SerializedFile / resource-stream form. No original APK texture or full tank mesh has been exported yet; the generated camouflage is a temporary project texture, not an extracted game asset.
