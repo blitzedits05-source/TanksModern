@@ -27,7 +27,7 @@
 <div class="loading" id="loading">ЗАГРУЗКА АНГАРА</div>
 <div class="vignette"></div>
 <header class="top"><div class="brand">TANKS<span>MODERN</span></div><div class="section">ГАРАЖ · ОСМОТР ТЕХНИКИ</div></header>
-<div class="vehicle"><div class="eyebrow">СРЕДНИЙ ТАНК · СССР</div><div class="name">Т-34</div><div class="subtitle">БОЕВАЯ МАШИНА · АНГАР</div></div>
+<div class="vehicle"><div class="eyebrow">СРЕДНИЙ ТАНК · СССР</div><div class="name">Т-34-85</div><div class="subtitle">СРЕДНИЙ ТАНК · 1944</div></div>
 <div class="hint">ПЕРЕТАСКИВАЙТЕ, ЧТОБЫ ОСМОТРЕТЬ ТАНК</div>
 <script type="module">
 import * as THREE from 'three';
@@ -166,6 +166,18 @@ for(const side of [-1,1]){
   const x=-1.92+i*.202;
   box(tank,x,.99,side*1.205,.17,.075,.27,steel);
   box(tank,x,.15,side*1.205,.17,.075,.27,steel);
+ }
+ // Individually modeled track shoes wrapping the complete running-gear loop
+ // The raised outer grousers make the track read as linked steel, not a smooth belt.
+ for(let k=0;k<44;k++){
+  const a=(k/44)*Math.PI*2;
+  const x=1.93*Math.cos(a);
+  const y=.57+.445*Math.sin(a);
+  const tangent=Math.atan2(.445*Math.cos(a),-1.93*Math.sin(a));
+  const shoe=box(tank,x,y,side*1.34,.19,.115,.095,trackMat);
+  shoe.rotation.z=tangent;
+  const grouser=box(tank,x,y,side*1.395,.105,.035,.035,steel);
+  grouser.rotation.z=tangent;
  }
  // Narrow fender above the tracks, not a solid side skirt
  box(tank,0,1.02,side*1.22,3.55,.10,.38,olive);
