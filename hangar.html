@@ -317,6 +317,7 @@ Promise.all([
 }).catch(error=>{
   console.error('Ошибка оригинальной модели/текстур Т-34-85:',error);
   // Keep the readable built-in tank visible if ASTC or UV support is missing.
+  originalTank.visible=false;
   tank.visible=true;
 });
 
