@@ -86,6 +86,46 @@ for(let x=-10;x<=10;x+=5){
  lamp.position.set(x,8.85,-1);hangar.add(lamp);
  const glow=new THREE.PointLight(0xffdca8,28,10,2);glow.position.set(x,8.35,-1);hangar.add(glow);
 }
+// Workshop props: maintenance cabinets, supply crates and industrial drums
+const cabinetMat=new THREE.MeshStandardMaterial({color:0x394441,metalness:.62,roughness:.58});
+const cabinetDoorMat=new THREE.MeshStandardMaterial({color:0x53615b,metalness:.55,roughness:.62});
+const safetyMat=new THREE.MeshStandardMaterial({color:0xb69b45,metalness:.25,roughness:.7});
+const crateMat=new THREE.MeshStandardMaterial({color:0x4b5145,roughness:.9});
+function addCabinet(x,z){
+  box(hangar,x,1.05,z,1.05,2.1,.72,cabinetMat);
+  box(hangar,x,1.08,z+.375,.91,1.91,.045,cabinetDoorMat);
+  for(const y of [.48,1.05,1.62]){
+    box(hangar,x, y,z+.414,.12,.045,.035,darkMat);
+    box(hangar,x+.34,y,z+.414,.045,.12,.035,steel);
+  }
+  box(hangar,x,2.13,z,.96,.08,.78,beamMat);
+}
+addCabinet(-11.7,-7.2);
+addCabinet(11.7,-7.2);
+function addSupplyCrate(x,z,size=1){
+  const y=.48*size;
+  box(hangar,x,y,z,1.05*size,.96*size,.95*size,crateMat);
+  for(let i=-1;i<=1;i++){
+    box(hangar,x+i*.29*size,y,z+.49*size,.055*size,.88*size,.025*size,beamMat);
+  }
+  box(hangar,x,y,z+.505*size,.9*size,.055*size,.035*size,safetyMat);
+}
+addSupplyCrate(-10.8,-3.8,.85);
+addSupplyCrate(10.8,-3.8,.85);
+function addDrum(x,z){
+  cyl(hangar,.38,.38,.95,steel,x,.48,z,0,0,0,32);
+  cyl(hangar,.385,.385,.055,safetyMat,x,.25,z,0,0,0,32);
+  cyl(hangar,.385,.385,.055,safetyMat,x,.72,z,0,0,0,32);
+  cyl(hangar,.08,.08,.012,darkMat,x,.97,z,0,0,0,16);
+}
+addDrum(-11.1,1.8);
+addDrum(11.1,1.8);
+// Low industrial pipe runs along the rear wall
+for(const y of [2.4,2.75]){
+  const pipe=cyl(hangar,.055,.055,24,steel,0,y,-12.45,0,0,Math.PI/2,20);
+  pipe.castShadow=true;
+}
+
 // Painted floor service markings
 const stripeMat=new THREE.MeshBasicMaterial({color:0xb4a66b});
 for(let x of [-5.8,5.8]){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.09,17),stripeMat);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,-.065,0);hangar.add(stripe)}
