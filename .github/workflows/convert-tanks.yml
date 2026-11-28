@@ -1,0 +1,51 @@
+name: Export tank models to glTF
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag containing usa_tanks.grp"
+        required: true
+        default: "tank-assets"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download GRP asset from this repository's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p input
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "usa_tanks.grp" --dir input
+          test -s input/usa_tanks.grp
+
+      - name: Download wt-unpack
+        run: |
+          curl -fL "https://github.com/patodois/wt-unpack/releases/download/v0.5.1/wt-unpack-v0.5.1-linux-x86_64.tar.gz" -o wt-unpack.tar.gz
+          mkdir -p wt-unpack-bin
+          tar -xzf wt-unpack.tar.gz -C wt-unpack-bin
+          WT_BIN="$(find wt-unpack-bin -type f -name wt-unpack | head -n 1)"
+          test -n "$WT_BIN"
+          chmod +x "$WT_BIN"
+          echo "WT_BIN=$WT_BIN" >> "$GITHUB_ENV"
+
+      - name: Export M103, M1A2 Abrams and M18 Hellcat
+        run: |
+          mkdir -p exported
+          "$WT_BIN" grp input/usa_tanks.grp
+          "$WT_BIN" model input/usa_tanks.grp m103 -o exported/m103
+          "$WT_BIN" model input/usa_tanks.grp m1a2_abrams -o exported/m1a2_abrams
+          "$WT_BIN" model input/usa_tanks.grp m18_hellcat -o exported/m18_hellcat
+          find exported -type f -maxdepth 4 -print
+
+      - name: Upload glTF exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: tank-models-gltf
+          path: exported/
+          if-no-files-found: error
