@@ -276,18 +276,36 @@ async function loadOriginalAstc(path,colorSpace){
   return texture;
 }
 
-new GLTFLoader().loadAsync('./T34-85_geometry.glb').then(gltf=>{
+new GLTFLoader().loadAsync('./T34-85_geometry.glb').then(async gltf=>{
   originalTank.add(gltf.scene);
   originalTank.rotation.x=-Math.PI/2;
 
-  // The repository contains the geometry GLB, but not the optional ASTC maps.
-  // Apply a self-contained olive-drab material so the original model is visible.
-  const tankPaint=new THREE.MeshStandardMaterial({
-    color:0x66734f,
-    roughness:.86,
-    metalness:.08,
-    side:THREE.DoubleSide
-  });
+  // Load original APK color and normal maps when the extracted files are present.
+  let tankPaint;
+  try{
+    const [albedo,normal]=await Promise.all([
+      loadOriginalAstc('./assets/t34-85/T-34-85.astc.pvr',THREE.SRGBColorSpace),
+      loadOriginalAstc('./assets/t34-85/T-34-85_NM.astc.pvr',THREE.NoColorSpace)
+    ]);
+    tankPaint=new THREE.MeshStandardMaterial({
+      map:albedo,
+      normalMap:normal,
+      normalScale:new THREE.Vector2(.8,.8),
+      roughness:.9,
+      metalness:.08,
+      side:THREE.DoubleSide
+    });
+    console.info('Оригинальные текстуры Т-34-85 из APK загружены');
+  }catch(textureError){
+    console.warn('Текстуры APK пока недоступны; используется базовая окраска:',textureError);
+    tankPaint=new THREE.MeshStandardMaterial({
+      color:0x66734f,
+      roughness:.86,
+      metalness:.08,
+      side:THREE.DoubleSide
+    });
+  }
+
   let meshCount=0;
   originalTank.traverse(part=>{
     if(part.isMesh){
