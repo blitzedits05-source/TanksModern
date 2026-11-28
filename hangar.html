@@ -221,38 +221,91 @@ for(const side of [-1,1])for(let i=0;i<5;i++){const x=-1.28+i*.64;for(let j=0;j<
 
 tank.position.y=.02;
 
-// Load the extracted T-34-85 model from the repository root.
-// The hand-built tank remains as a fallback until the original model loads.
+// Load the extracted T-34-85 model and original ASTC textures from the APK.
 const originalTank=new THREE.Group();
 scene.add(originalTank);
-new GLTFLoader().load('./T34-85_geometry.glb',(gltf)=>{
+
+function parsePvrAstc(buffer){
+  const v=new DataView(buffer);
+  if(v.getUint32(0,true)!==0x03525650) throw new Error('Неизвестный PVR');
+  const pixelFormat=v.getUint32(8,true);
+  const height=v.getUint32(24,true), width=v.getUint32(28,true);
+  const mipCount=v.getUint32(44,true), metaSize=v.getUint32(48,true);
+  const formats={
+    27:[4,4,THREE.RGBA_ASTC_4x4_Format],
+    28:[5,4,THREE.RGBA_ASTC_5x4_Format],
+    29:[5,5,THREE.RGBA_ASTC_5x5_Format],
+    30:[6,5,THREE.RGBA_ASTC_6x5_Format],
+    31:[6,6,THREE.RGBA_ASTC_6x6_Format],
+    32:[8,5,THREE.RGBA_ASTC_8x5_Format],
+    33:[8,6,THREE.RGBA_ASTC_8x6_Format],
+    34:[8,8,THREE.RGBA_ASTC_8x8_Format],
+    35:[10,5,THREE.RGBA_ASTC_10x5_Format],
+    36:[10,6,THREE.RGBA_ASTC_10x6_Format],
+    37:[10,8,THREE.RGBA_ASTC_10x8_Format],
+    38:[10,10,THREE.RGBA_ASTC_10x10_Format],
+    39:[12,10,THREE.RGBA_ASTC_12x10_Format],
+    40:[12,12,THREE.RGBA_ASTC_12x12_Format]
+  };
+  const f=formats[pixelFormat];
+  if(!f || !f[2]) throw new Error('Неподдерживаемый ASTC формат: '+pixelFormat);
+  const [bw,bh,format]=f;
+  let offset=52+metaSize, w=width, h=height;
+  const mipmaps=[];
+  for(let i=0;i<mipCount;i++){
+    const size=Math.ceil(w/bw)*Math.ceil(h/bh)*16;
+    if(offset+size>buffer.byteLength) throw new Error('Повреждённая mip-цепочка PVR');
+    mipmaps.push({data:new Uint8Array(buffer.slice(offset,offset+size)),width:w,height:h});
+    offset+=size; w=Math.max(1,w>>1); h=Math.max(1,h>>1);
+  }
+  const texture=new THREE.CompressedTexture(mipmaps,width,height,format);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.magFilter=THREE.LinearFilter;
+  texture.minFilter=mipmaps.length>1?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;
+  texture.generateMipmaps=false;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+async function loadOriginalAstc(path,colorSpace){
+  const response=await fetch(path);
+  if(!response.ok) throw new Error(path+' не найден в репозитории');
+  const texture=parsePvrAstc(await response.arrayBuffer());
+  texture.colorSpace=colorSpace;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+Promise.all([
+  new GLTFLoader().loadAsync('./T34-85_geometry.glb'),
+  loadOriginalAstc('./T-34-85.astc.pvr',THREE.SRGBColorSpace),
+  loadOriginalAstc('./T-34-85_NM.astc.pvr',THREE.NoColorSpace)
+]).then(([gltf,colorMap,normalMap])=>{
+  const astc=renderer.extensions.has('WEBGL_compressed_texture_astc');
+  if(!astc) throw new Error('Устройство не поддерживает ASTC-текстуры WebGL');
   originalTank.add(gltf.scene);
-  // The extracted source model uses Z-up coordinates; rotate Z-up to Three.js Y-up.
   originalTank.rotation.x=-Math.PI/2;
-  // The geometry export has no original ASTC materials, so apply a Soviet olive finish.
   const tankPaint=new THREE.MeshStandardMaterial({
-    color:0x849b62,
-    emissive:0x354b24,
-    emissiveIntensity:0.72,
-    roughness:.82,
-    metalness:.08,
-    side:THREE.DoubleSide
+    color:0xffffff,map:colorMap,normalMap:normalMap,
+    normalScale:new THREE.Vector2(0.65,0.65),
+    roughness:.88,metalness:.06,side:THREE.DoubleSide
   });
-  originalTank.traverse((part)=>{
+  let uvMeshes=0,allMeshes=0;
+  originalTank.traverse(part=>{
     if(part.isMesh){
-      // Some exported SCG polygon groups have reversed face winding.
+      allMeshes++;
       part.geometry.computeVertexNormals();
+      if(part.geometry.attributes.uv) uvMeshes++;
       part.material=tankPaint;
-      part.castShadow=true;
-      part.receiveShadow=true;
+      part.castShadow=true;part.receiveShadow=true;
     }
   });
+  if(!uvMeshes) throw new Error('В GLB отсутствует UV-развёртка: текстуру нельзя правильно наложить');
+  if(uvMeshes!==allMeshes) console.warn('UV есть не у всех частей модели',uvMeshes,allMeshes);
   originalTank.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(originalTank);
   const size=bounds.getSize(new THREE.Vector3());
-  const horizontalLength=Math.max(size.x,size.z);
-  const scale=4.5/horizontalLength;
-  originalTank.scale.setScalar(scale);
+  originalTank.scale.setScalar(4.5/Math.max(size.x,size.z));
   originalTank.updateMatrixWorld(true);
   bounds.setFromObject(originalTank);
   const center=bounds.getCenter(new THREE.Vector3());
@@ -261,8 +314,10 @@ new GLTFLoader().load('./T34-85_geometry.glb',(gltf)=>{
   originalTank.position.y+=.16-bounds.min.y;
   originalTank.updateMatrixWorld(true);
   tank.visible=false;
-},undefined,(error)=>{
-  console.error('Не удалось загрузить T34-85_geometry.glb:',error);
+}).catch(error=>{
+  console.error('Ошибка оригинальной модели/текстур Т-34-85:',error);
+  // Keep the readable built-in tank visible if ASTC or UV support is missing.
+  tank.visible=true;
 });
 
 const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(4.2,64),new THREE.MeshBasicMaterial({color:0x080c0b,transparent:true,opacity:.22}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.17;scene.add(shadowDisc);
