@@ -33,6 +33,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 
 const canvas=document.querySelector('#scene');
 const scene=new THREE.Scene();
@@ -267,10 +268,21 @@ function parsePvrAstc(buffer){
   return texture;
 }
 
+// Read the APK texture files directly from the ZIP uploaded to the repository.
+let apkTextureZipPromise;
 async function loadOriginalAstc(path,colorSpace){
-  const response=await fetch(path);
-  if(!response.ok) throw new Error(path+' не найден в репозитории');
-  const texture=parsePvrAstc(await response.arrayBuffer());
+  if(!apkTextureZipPromise){
+    apkTextureZipPromise=fetch('./T34-85_APK_textures_for_TanksModern.zip')
+      .then(response=>{
+        if(!response.ok) throw new Error('Архив текстур не найден в репозитории');
+        return response.arrayBuffer();
+      })
+      .then(data=>JSZip.loadAsync(data));
+  }
+  const zip=await apkTextureZipPromise;
+  const entry=zip.file(path.replace(/^\.\//,''));
+  if(!entry) throw new Error('В архиве нет файла: '+path);
+  const texture=parsePvrAstc(await entry.async('arraybuffer'));
   texture.colorSpace=colorSpace;
   texture.needsUpdate=true;
   return texture;
