@@ -68,6 +68,7 @@ const hangar=new THREE.Group();scene.add(hangar);
 const wallMat=new THREE.MeshStandardMaterial({color:0x303a3a,roughness:.92});
 const darkMat=new THREE.MeshStandardMaterial({color:0x171f20,metalness:.45,roughness:.65});
 const beamMat=new THREE.MeshStandardMaterial({color:0x46504d,metalness:.55,roughness:.55});
+const steel=new THREE.MeshStandardMaterial({color:0x4c5553,roughness:.55,metalness:.72});
 function box(parent,x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 // Rear wall, side walls and high industrial roof beams
 box(hangar,0,5.1,-13,30,10.2,.65,wallMat);
@@ -138,7 +139,6 @@ const tank=new THREE.Group();scene.add(tank);
 const olive=new THREE.MeshStandardMaterial({color:0x59664b,roughness:.78,metalness:.22});
 const oliveLight=new THREE.MeshStandardMaterial({color:0x707c5b,roughness:.72,metalness:.2});
 const trackMat=new THREE.MeshStandardMaterial({color:0x202728,roughness:.92,metalness:.25});
-const steel=new THREE.MeshStandardMaterial({color:0x4c5553,roughness:.55,metalness:.72});
 const rubber=new THREE.MeshStandardMaterial({color:0x171c1c,roughness:.98});
 const glass=new THREE.MeshStandardMaterial({color:0x182b2e,metalness:.45,roughness:.22});
 function cyl(parent,r1,r2,len,mat,x,y,z,rotX=0,rotY=0,rotZ=0,segments=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,segments),mat);o.position.set(x,y,z);o.rotation.set(rotX,rotY,rotZ);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
