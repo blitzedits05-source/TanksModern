@@ -147,25 +147,29 @@ box(tank,0,.98,0,3.75,.72,1.9,olive);
 box(tank,0,1.42,.15,3.15,.42,1.68,oliveLight);
 box(tank,-.1,1.66,.08,2.85,.16,1.5,olive);
 for(const side of [-1,1]){
- const z=side*1.05;
- // track belt and road wheels on both sides
- box(tank,0,.57,z,3.95,.78,.22,trackMat);
- for(let i=0;i<7;i++){
-  const x=-1.52+i*.505;
-  cyl(tank,.39,.39,.16,trackMat,x,.57,side*1.19,Math.PI/2,0,0,32);
-  cyl(tank,.29,.29,.175,steel,x,.57,side*1.285,Math.PI/2,0,0,32);
-  cyl(tank,.105,.105,.19,oliveLight,x,.57,side*1.38,Math.PI/2,0,0,20);
+ // T-34-85 running gear: five large road wheels, plus front idler and rear drive sprocket
+ box(tank,0,.57,side*1.05,3.95,.78,.22,trackMat);
+ for(let i=0;i<5;i++){
+  const x=-1.28+i*.64;
+  cyl(tank,.405,.405,.19,trackMat,x,.57,side*1.19,Math.PI/2,0,0,40);
+  cyl(tank,.345,.345,.205,steel,x,.57,side*1.285,Math.PI/2,0,0,40);
+  cyl(tank,.115,.115,.22,oliveLight,x,.57,side*1.40,Math.PI/2,0,0,24);
+  for(let j=0;j=0;j++){}
  }
- cyl(tank,.38,.38,.19,steel,-1.82,.58,side*1.25,Math.PI/2,0,0,32);
- cyl(tank,.38,.38,.19,steel,1.82,.58,side*1.25,Math.PI/2,0,0,32);
- // individual visible track shoes around wheel line
- for(let i=0;i<18;i++){
-  const x=-1.86+i*.218;
-  const shoe=box(tank,x,.99,side*1.205,.18,.09,.28,steel);
-  shoe.position.y=(i<2||i>15)?1.02:.98;
+ // Front idler and rear drive sprocket
+ for(const x of [-1.82,1.82]){
+  cyl(tank,.39,.39,.20,trackMat,x,.59,side*1.20,Math.PI/2,0,0,40);
+  cyl(tank,.30,.30,.22,steel,x,.59,side*1.31,Math.PI/2,0,0,40);
+  cyl(tank,.12,.12,.23,oliveLight,x,.59,side*1.43,Math.PI/2,0,0,24);
  }
- // side armor panels
- for(let i=0;i<4;i++)box(tank,-1.25+i*.82,1.15,side*1.02,.72,.24,.08,oliveLight);
+ // Track-link details along the upper and lower runs
+ for(let i=0;i<20;i++){
+  const x=-1.92+i*.202;
+  box(tank,x,.99,side*1.205,.17,.075,.27,steel);
+  box(tank,x,.15,side*1.205,.17,.075,.27,steel);
+ }
+ // Narrow fender above the tracks, not a solid side skirt
+ box(tank,0,1.02,side*1.22,3.55,.10,.38,olive);
 }
 // sloped front glacis and rear deck
 const glacis=box(tank,0,1.45,1.02,3.35,.17,.72,oliveLight);glacis.rotation.x=-.28;
@@ -174,8 +178,10 @@ for(let i=0;i<5;i++){const vent=box(tank,-1.05+i*.52,1.57,-.82,.07,.035,.42,dark
 // turret ring and turret body
 cyl(tank,.93,.93,.18,steel,0,1.76,-.02,0,0,0,48);
 const turret=new THREE.Group();turret.position.set(0,1.83,-.12);tank.add(turret);
-const turretBody= new THREE.Mesh(new THREE.CylinderGeometry(.91,.98,.67,8),oliveLight);turretBody.scale.set(1.25,.78,1.05);turretBody.position.y=.34;turretBody.castShadow=true;turret.add(turretBody);
-const turretTop=box(turret,0,.66,0,1.75,.18,1.35,olive);
+// Rounded cast turret silhouette, modeled as an original smooth mesh
+const turretBody=sphere(turret,0,.39,0,1.12,.54,.91,oliveLight);
+const turretTop= new THREE.Mesh(new THREE.SphereGeometry(1,32,20),olive);
+turretTop.scale.set(.91,.30,.75);turretTop.position.set(0,.66,-.02);turretTop.castShadow=true;turret.add(turretTop);
 const mantlet=sphere(turret,0,.45,.68,.39,.32,.28,olive);
 const gunPivot=new THREE.Group();gunPivot.position.set(0,.48,.76);turret.add(gunPivot);
 const barrel=cyl(gunPivot,.105,.14,2.55,steel,0,0,1.35,Math.PI/2,0,0,24);
@@ -198,7 +204,7 @@ for(const x of [-1.15,1.15]){
  for(let j=0;j<3;j++){const band=cyl(tank,.235,.235,.035,oliveLight,x,1.45,-1.58+j*.23,Math.PI/2,0,0,24)}
 }
 // small bolts on wheel hubs
-for(const side of [-1,1])for(let i=0;i<7;i++){const x=-1.52+i*.505;for(let j=0;j<6;j++){const a=j*Math.PI/3;const b=sphere(tank,x+Math.cos(a)*.18,.57+Math.sin(a)*.18,side*1.39,.025,.025,.025,oliveLight)}}
+for(const side of [-1,1])for(let i=0;i<5;i++){const x=-1.28+i*.64;for(let j=0;j<8;j++){const a=j*Math.PI/4;const b=sphere(tank,x+Math.cos(a)*.18,.57+Math.sin(a)*.18,side*1.39,.025,.025,.025,oliveLight)}}
 
 tank.position.y=.02;
 const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(4.2,64),new THREE.MeshBasicMaterial({color:0x080c0b,transparent:true,opacity:.22}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.17;scene.add(shadowDisc);
