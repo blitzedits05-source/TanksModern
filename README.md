@@ -24,3 +24,8 @@ Prefer .glb/.gltf for meshes and .png/.webp for textures. Keep any third-party g
 ## Latest update
 - hangar.html now uses a generated camouflage CanvasTexture on the in-project T-34-85 model, so the hangar no longer requests missing GLB/ZIP files.
 - The supplied UnityFS bundles are unpacked, but the tank texture payloads remain in Unity SerializedFile / resource-stream form. No original APK texture or full tank mesh has been exported yet; the generated camouflage is a temporary project texture, not an extracted game asset.
+
+## Current model update
+- Added `tank-model.js`, a shared procedural T-34-85 model with a shaped hull, cast-style turret, 85 mm gun, five road wheels per side, idlers, drive wheels, individual track shoes, hatches, lights, exhausts and stowage details.
+- Both `hangar.html` and `play.html` now use this shared model instead of their previous low-detail placeholder tank.
+- This is an original procedural approximation, not an extracted original Tanks Blitz asset. It still needs visual inspection and tuning on an Android device.
